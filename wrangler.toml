@@ -1,0 +1,24 @@
+name = "nichefield"
+main = "src/worker.js"
+compatibility_date = "2026-11-29"
+compatibility_flags = [ "global_fetch_strictly_public" ]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "USAGE"
+database_name = "nichefield-usage"
+database_id = "063d4b96-0db9-443e-92b2-cb287ceac1c0"
+
+[[ratelimits]]
+name = "RESEARCH_LIMIT"
+namespace_id = "38179"
+simple = { limit = 60, period = 60 }
+
+# Feature flags and public-ish config belong in [vars] or the Cloudflare dashboard.
+# Put API keys, tokens and client secrets in .dev.vars (gitignored). See .dev.vars.example.
+# Do not commit real values for WHOP_API_KEY, WHOP_CLIENT_SECRET, SESSION_SECRET,
+# ETSY_API_KEY, SERPAPI_KEY, BRAVE_SEARCH_API_KEY, DATAFORSEO_PASSWORD, OPENAI_API_KEY,
+# or any Pinterest / Reddit tokens.

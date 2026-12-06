@@ -1,0 +1,19 @@
+# secrets and local env
+.dev.vars
+.env
+.env.*
+!.env.example
+!.dev.vars.example
+
+# wrangler / node
+.wrangler/
+node_modules/
+dist/
+.DS_Store
+
+# keys and certs
+*.pem
+*.key
+*.p12
+id_rsa
+id_rsa.pub
