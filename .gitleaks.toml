@@ -1,0 +1,17 @@
+title = "Nichefield"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated caches and documented placeholders, never live credentials"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.wrangler/''',
+  '''(^|/)package-lock\.json$'''
+]
+regexes = [
+  '''YOUR_KEY_HERE''',
+  '''YOUR_WHOP_[A-Z0-9_]+''',
+  '''YOUR_PLAN'''
+]

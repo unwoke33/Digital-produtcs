@@ -1281,7 +1281,7 @@ async function runMarketResearch(rawTopic, market, options = {}) {
   const nextPhase = async phase => {
     huntWorkspace.phase = phase;
     if (state.route === 'research') render();
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise(resolve => { setTimeout(resolve, 0); });
   };
   try {
     const [observed] = await Promise.allSettled([sources]);

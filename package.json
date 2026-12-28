@@ -1,0 +1,19 @@
+{
+  "name": "nichefield",
+  "private": true,
+  "version": "3.6.1",
+  "description": "Nichefield product-research Worker, standalone HTML workspace, lint, and CI checks.",
+  "type": "module",
+  "scripts": {
+    "lint": "node scripts/lint.mjs",
+    "check": "node scripts/check.mjs",
+    "test": "npm run lint && npm run check"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
+  }
+}

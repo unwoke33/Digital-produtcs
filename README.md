@@ -13,6 +13,16 @@ This repository contains:
 - `docs/feature-map.md` — feature map for verification before changes
 - `wrangler.toml` and `.dev.vars.example` — local Worker config (no secrets)
 
+## Lint and checks
+
+```bash
+npm ci
+npm run lint
+npm run check
+```
+
+`npm run lint` checks `src/worker.js` and the inline scripts in `standalone/Nichefield.html`. `npm run check` verifies JavaScript syntax plus `wrangler.toml`, `schema.sql`, and JSON files. GitHub Actions runs the same commands, then a redacted gitleaks scan.
+
 ## Run the standalone HTML locally
 
 Open `standalone/Nichefield.html` in a browser, or from this directory:
