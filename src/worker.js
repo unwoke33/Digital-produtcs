@@ -22,21 +22,6 @@ const NF_ATTR = /^(\d+([.,]\d+)?|\d+(mm|cm|in|inch|oz|ml|ft|x\d+|k)|mm|cm|inch|i
 const NF_GENERIC = new Set(['beginner','beginners','easy','simple','cute','funny','best','gift','gifts','idea','ideas','custom','personalized','personalised','modern','aesthetic','unique','cool','small','mini','large','big','new','hourly','daily','weekly','monthly','yearly','undated','dated','editable','minimalist','vintage','retro','women','woman','men','man','kids','kid','girls','girl','boys','boy','adult','adults','teen','teens','baby','cheap','premium','quick','fast','instant','basic','pretty','lovely','perfect','gift','personal','unisex','trendy','popular','beautiful','pattern','patterns','pdf','guide','bundle','set','pack','theme','themed','style','lover','lovers']);
 const nfIsGeneric = w => NF_GENERIC.has(w) || NF_GENERIC.has(nfStem(w));
 function nfIntent(phrase){ const n = nfNorm(phrase); return NF_TM.test(n) ? 'trademark risk' : NF_NOISE.test(n) ? 'non-buyer' : NF_SUPPLY.test(n) ? 'supply' : 'buyer'; }
-const NF_FORMATS = [
-  [/\bsvg\b/, 'SVG cut file with a PNG copy'],
-  [/\bsticker/, 'Printable sticker sheet (PNG)'],
-  [/\btumbler/, 'Tumbler wrap PNG'],
-  [/\bmug\b/, 'Mug wrap PNG'],
-  [/\b(pillow|cushion)/, 'Pillow cover design PNG'],
-  [/\b(cap|hat|trucker)\b/, 'Hat design PNG'],
-  [/\b(cup|glass can|libbey)\b/, 'Cup wrap PNG'],
-  [/\b(jersey)\b/, 'Jersey design PNG'],
-  [/\b(shirt|tee|t shirt|tshirt|sweatshirt|hoodie)/, 'Shirt design PNG'],
-  [/\bbundle/, 'PNG bundle'],
-  [/\bclipart/, 'Clipart set (PNG)'],
-  [/\b(border|frame)/, 'Border or frame PNG'],
-  [/\b(planner|template|tracker|checklist|printable|worksheet)/, 'Printable PDF']
-];
 function nfThemeWords(phrase){
   return nfNorm(phrase).split(' ').filter(w => w.length > 2 && !NF_FORMAT.test(w) && !NF_STOP.has(w) && !NF_STOP.has(nfStem(w)));
 }
@@ -321,7 +306,7 @@ async function etsyLowReviews(topic, listings, env, market, opts = {}){
     summary[origin === 'shop' ? 'shopCalls' : 'listingCalls']++;
     try {
       let r = await fetch('https://api.etsy.com/v3/application/' + path, {headers: {'x-api-key': env.ETSY_API_KEY}, signal: AbortSignal.timeout(6000), redirect: 'manual'});
-      if (r.status === 429 || r.status >= 500) { await new Promise(ok => setTimeout(ok, 700)); r = await fetch('https://api.etsy.com/v3/application/' + path, {headers: {'x-api-key': env.ETSY_API_KEY}, signal: AbortSignal.timeout(6000), redirect: 'manual'}); }
+      if (r.status === 429 || r.status >= 500) { await new Promise(ok => { setTimeout(ok, 700); }); r = await fetch('https://api.etsy.com/v3/application/' + path, {headers: {'x-api-key': env.ETSY_API_KEY}, signal: AbortSignal.timeout(6000), redirect: 'manual'}); }
       await etsyPause(env, r);
       if (!r.ok) throw Error('HTTP ' + r.status);
       const body = await r.json();
@@ -546,7 +531,7 @@ async function suggestions(topic, market, origin, env, client) {
   let completed = 0, asked = 0, limited = false, lastStatus = 0;
   const run = async (queries) => {
     for (const q of queries) {
-      if (asked) await new Promise(resolve=>setTimeout(resolve,200));
+      if (asked) await new Promise(resolve => { setTimeout(resolve, 200); });
       asked++;
       const url = new URL('https://suggestqueries.google.com/complete/search');
       url.search = new URLSearchParams({client:'firefox',hl:'en',gl:market,q});
@@ -592,7 +577,7 @@ async function etsySummary(topic, market, env, withReviews = true) {
   url.search = new URLSearchParams({keywords:topic,limit:'25'});
   let r = await fetch(url,{headers:{'x-api-key':env.ETSY_API_KEY},redirect:'manual',signal:AbortSignal.timeout(8000)});
   // A per-second burst limit (429 without the daily quota at 0) usually clears in about a second: retry once before pausing.
-  if (r.status===429 && r.headers.get('x-remaining-today')!=='0') { await r.body?.cancel(); await new Promise(ok=>setTimeout(ok,1200)); r = await fetch(url,{headers:{'x-api-key':env.ETSY_API_KEY},redirect:'manual',signal:AbortSignal.timeout(8000)}); }
+  if (r.status===429 && r.headers.get('x-remaining-today')!=='0') { await r.body?.cancel(); await new Promise(ok => { setTimeout(ok, 1200); }); r = await fetch(url,{headers:{'x-api-key':env.ETSY_API_KEY},redirect:'manual',signal:AbortSignal.timeout(8000)}); }
   if (r.status===429 || r.headers.get('x-remaining-today')==='0') {
     const raw = r.headers.get('Retry-After');
     const retry = raw && /^\d+$/.test(raw) ? now+1000*Number(raw) : Date.parse(raw);
@@ -703,19 +688,6 @@ const issues={
   instructions:/instructions|directions|tutorial/i,
   delivery:/late delivery|never arrived|download link|never received/i
 };
-async function approvedReddit(topic,market,origin,env) {
-  const key=new URL('/__research/reddit',origin);key.search=new URLSearchParams({topic,market});
-  const cache=globalThis.caches?.default, hit=await cache?.match(key.href);
-  if(hit)return hit.json();
-  const u=new URL('https://oauth.reddit.com/search');u.search=new URLSearchParams({q:topic,sort:'relevance',t:'year',limit:'10',type:'link'});
-  const r=await fetch(u,{headers:{Authorization:'Bearer '+env.REDDIT_ACCESS_TOKEN,'User-Agent':env.REDDIT_USER_AGENT},signal:AbortSignal.timeout(3000),redirect:'manual'});
-  if(!r.ok)throw Error('Reddit unavailable');
-  const data=await r.json();
-  const rows=(data.data?.children||[]).flatMap(({data:x})=>/^[a-z0-9]+$/i.test(x?.id)&&typeof x.title==='string'?[{kind:'reddit',id:'reddit-'+x.id,title:x.title.slice(0,180),scope:'Reddit API',url:'https://www.reddit.com/comments/'+x.id+'/'}]:[]);
-  await cache?.put(key.href,Response.json(rows,{headers:{'Cache-Control':'public,max-age=21600'}}));return rows;
-}
-
-
 // ../research-sources.mjs
 var sourceNames = {suggest:"Google Suggest",etsyApi:"Etsy Open API",
 	apps: "App Store",
@@ -797,75 +769,6 @@ async function searchBooks(topic, market, request) {
 		}];
 	});
 }
-async function searchDiscussions(topic, market, request) {
-	const url = new URL("https://hn.algolia.com/api/v1/search");
-	url.search = new URLSearchParams({
-		query: topic,
-		tags: "story",
-		hitsPerPage: "16"
-	});
-	return ((await request(url)).hits || []).flatMap((hit) => {
-		const title = textValue(hit.title);
-		const id = String(hit.objectID || "");
-		if (!title || !/^\d{1,20}$/.test(id)) return [];
-		return [{
-			id: `hn-${id}`,
-			title,
-			kind: "discussions",
-			scope: "English tech community",
-			url: `https://news.ycombinator.com/item?id=${id}`,
-			date: articleDate(hit.created_at),
-			comments: count(hit.num_comments)
-		}];
-	});
-}
-async function searchIndexedSite(topic, market, request, kind, key) {
-	const site = kind === "etsy" ? "etsy.com" : "reddit.com";
-	const url = new URL("https://api.search.brave.com/res/v1/web/search");
-	const terms = topic.replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").trim();
-	url.search = new URLSearchParams({
-		q: `${terms} site:${site}`,
-		country: market,
-		search_lang: "en",
-		count: "20",
-		safesearch: "moderate",
-		text_decorations: "false",
-		result_filter: "web"
-	});
-	const result = await request(url, { "X-Subscription-Token": key });
-	if (!result || result.error) throw new Error("Search unavailable");
-	return (result.web?.results || []).flatMap((hit) => {
-		let page;
-		try {
-			page = new URL(hit.url);
-		} catch {
-			return [];
-		}
-		if (page.protocol !== "https:") return [];
-		const listing = /^(?:www\.)?etsy\.com$/.test(page.hostname) && page.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?listing\/(\d{1,20})(?:\/|$)/i);
-		const thread = /^(?:[a-z]{2}\.|www\.|old\.|new\.)?reddit\.com$/.test(page.hostname) && page.pathname.match(/^\/r\/([a-z0-9_]+)\/comments\/([a-z0-9]+)(?:\/[^/]+)?\/?$/i);
-		const title = textValue(hit.title, 190);
-		const context = textValue(typeof hit.description === "string" ? hit.description.replace(/<[^>]*>/g, " ") : "", 390);
-		if (kind === "etsy" && listing && title) return [{
-			id: `etsy-${listing[1]}`,
-			title,
-			kind,
-			url: `https://www.etsy.com/listing/${listing[1]}`,
-			scope: "Web index",
-			context
-		}];
-		if (kind === "reddit" && thread && title) return [{
-			id: `reddit-${thread[2]}`,
-			title,
-			kind,
-			url: `https://www.reddit.com/r/${thread[1]}/comments/${thread[2]}/`,
-			scope: "Web index",
-			publisher: `r/${thread[1]}`,
-			context
-		}];
-		return [];
-	});
-}
 function distinctItems(items) {
 	const ids = /* @__PURE__ */ new Set();
 	return items.filter((item) => {
@@ -934,13 +837,7 @@ async function searchGoogle(topic, market, request, key) {
 	};
 }
 async function collectResearch(topic, market, onSource = () => {}, request = getJson$1, options = {}) {
-	const indexed = (kind) => options.braveKey ? (term, country, read) => searchIndexedSite(term, country, read, kind, options.braveKey) : null;
-	let related = [];
-	const google = options.googleKey ? async (term, country, read) => {
-		const result = await searchGoogle(term, country, read, options.googleKey);
-		related = result.related;
-		return result.items;
-	} : null;
+	const related = [];
 	const readers = {
 		suggest: options.flags.suggest ? () => suggestions(topic, market, options.origin, options.env, options.clientSuggest) : null,
 		etsyApi: options.flags.etsyApi ? () => etsySummary(topic, market, options.env) : null
